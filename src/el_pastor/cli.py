@@ -27,6 +27,7 @@ from el_pastor.auth import (
 )
 from el_pastor.config import (
     CHOICE_VALIDATORS,
+    VALID_PROVIDERS,
     UserConfig,
     apply_preset,
     load_config,
@@ -41,6 +42,8 @@ from el_pastor.dd_cli import (
 )
 from el_pastor.providers import get_provider
 from el_pastor.ui import (
+    HELP_ART,
+    LOGIN_SUCCESS_ART,
     bold,
     copy_to_clipboard,
     cyan,
@@ -55,7 +58,11 @@ from el_pastor.ui import (
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="el-pastor",
-        description="A silly, zero-AI CLI for ordering your favorite El Pastor burrito via DoorDash.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=(
+            HELP_ART.strip("\n")
+            + "\n\nA silly, zero-AI CLI for ordering your favorite El Pastor burrito."
+        ),
     )
     parser.add_argument(
         "--version", action="version", version=f"el-pastor {__version__}"
@@ -74,6 +81,48 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     sub = parser.add_subparsers(dest="command")
+
+    # login (default provider shortcut)
+    p_login = sub.add_parser(
+        "login",
+        help="Log in to your active ordering provider (default: DoorDash / dd).",
+    )
+    p_login.add_argument(
+        "--headless",
+        action="store_true",
+        help="Use headless login flow (`dd-cli login --start`).",
+    )
+    p_login.add_argument(
+        "--local",
+        action="store_true",
+        help="Store local account/token metadata instead of invoking `dd-cli login`.",
+    )
+    p_login.add_argument("--email", default=None, help="Account email (with --local).")
+    p_login.add_argument(
+        "--mode",
+        choices=VALID_AUTH_MODES,
+        default=None,
+        help="Local auth mode (with --local).",
+    )
+    p_login.add_argument(
+        "--browser-profile",
+        default=None,
+        help="Browser profile hint (with --local).",
+    )
+    p_login.add_argument("--token", default=None, help="Optional token (with --local).")
+
+    # provider
+    p_provider = sub.add_parser(
+        "provider",
+        aliases=["providers"],
+        help="List or set the active ordering provider (default: doordash / dd).",
+    )
+    prov_sub = p_provider.add_subparsers(dest="provider_action", required=True)
+    prov_sub.add_parser("list", help="List available ordering providers.")
+    p_prov_set = prov_sub.add_parser(
+        "set", help="Set the active ordering provider (e.g., `doordash` or `dd`)."
+    )
+    p_prov_set.add_argument("name", help="Provider name (doordash / dd).")
 
     # order
     p_order = sub.add_parser(
@@ -561,6 +610,7 @@ def _cmd_auth(args: argparse.Namespace, creds_path: Path) -> int:
             browser_profile=browser_profile or "",
         )
         save_credentials(creds, creds_path)
+        print(green(LOGIN_SUCCESS_ART.strip("\n")))
         print(f"{green('Saved DoorDash credentials (0600) to')} {creds_path}")
         return 0
 
@@ -598,6 +648,8 @@ def _cmd_dd(args: argparse.Namespace, config: UserConfig) -> int:
         if args.headless:
             cmd.append("--start")
         proc = subprocess.run(cmd, check=False)
+        if proc.returncode == 0:
+            print(green(LOGIN_SUCCESS_ART.strip("\n")))
         return proc.returncode
 
     if action == "addresses":
@@ -620,6 +672,62 @@ def _cmd_dd(args: argparse.Namespace, config: UserConfig) -> int:
         if res.stderr:
             print(res.stderr.rstrip(), file=sys.stderr)
         return res.returncode
+
+    return 1
+
+
+def _cmd_login(
+    args: argparse.Namespace,
+    config: UserConfig,
+    creds_path: Path,
+) -> int:
+    if args.local:
+        local_args = argparse.Namespace(
+            auth_action="login",
+            email=args.email,
+            mode=args.mode,
+            browser_profile=args.browser_profile,
+            token=args.token,
+        )
+        return _cmd_auth(local_args, creds_path)
+
+    if config.provider == "doordash":
+        adapter = DoorDashCLIAdapter()
+        if not adapter.is_available():
+            print(yellow(install_instructions()), file=sys.stderr)
+            print(
+                dim(
+                    "\nTip: You can also save local DoorDash account metadata with "
+                    "`el-pastor login --local`."
+                ),
+                file=sys.stderr,
+            )
+            return 2
+        cmd = [adapter.binary, "login"]
+        if args.headless:
+            cmd.append("--start")
+        proc = subprocess.run(cmd, check=False)
+        if proc.returncode == 0:
+            print(green(LOGIN_SUCCESS_ART.strip("\n")))
+        return proc.returncode
+
+    raise ValueError(f"Unsupported provider {config.provider!r}.")
+
+
+def _cmd_provider(args: argparse.Namespace, config: UserConfig, path: Path) -> int:
+    if args.provider_action == "list":
+        print(bold("Available Ordering Providers:"))
+        for prov in VALID_PROVIDERS:
+            marker = green(" * (active)") if prov == config.provider else ""
+            alias_hint = " [alias: dd]" if prov == "doordash" else ""
+            print(f"  - {bold(prov)}{alias_hint}{marker}")
+        return 0
+
+    if args.provider_action == "set":
+        canonical, new_val = set_preference(config, "provider", args.name)
+        save_config(config, path)
+        print(f"{green('Active provider set:')} {bold(canonical)} = {new_val!r}")
+        return 0
 
     return 1
 
@@ -650,6 +758,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "auth":
             return _cmd_auth(args, creds_path)
         config = load_config(path)
+        if args.command == "login":
+            return _cmd_login(args, config, creds_path)
+        if args.command in ("provider", "providers"):
+            return _cmd_provider(args, config, path)
         if args.command == "order":
             return _cmd_order(args, config, path, creds_path)
         if args.command in ("prefs", "show", "status"):

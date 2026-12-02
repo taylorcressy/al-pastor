@@ -260,6 +260,41 @@ class TestDoorDashCLIAdapter(unittest.TestCase):
             self.assertIn("DoorDash CLI (`dd-cli`) Execution Plan:", out)
             self.assertIn("--item-id 777", out)
 
+    def test_provider_commands_and_ascii_art(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = str(Path(tmp) / "config.json")
+            creds_path = str(Path(tmp) / "credentials.json")
+
+            code, out, _ = self._run("--config", cfg_path, "provider", "list")
+            self.assertEqual(code, 0)
+            self.assertIn("doordash", out)
+            self.assertIn("alias: dd", out)
+
+            code, out, _ = self._run("--config", cfg_path, "provider", "set", "dd")
+            self.assertEqual(code, 0)
+            self.assertIn("'doordash'", out)
+
+            code, out, _ = self._run(
+                "--config",
+                cfg_path,
+                "--credentials",
+                creds_path,
+                "login",
+                "--local",
+                "--email",
+                "vip@example.com",
+                "--mode",
+                "browser_session",
+                "--browser-profile",
+                "default",
+            )
+            self.assertEqual(code, 0)
+            self.assertIn("TAQUERIA VIP PASS ACTIVATED!", out)
+
+            code, out, _ = self._run()
+            self.assertEqual(code, 0)
+            self.assertIn("100% TROMPO  |  0% AI  |  EXTRA GUAC", out)
+
 
 if __name__ == "__main__":
     unittest.main()

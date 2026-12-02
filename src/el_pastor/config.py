@@ -338,6 +338,8 @@ def _coerce_value(canonical: str, current: Any, raw_value: str) -> Any:
     value = raw_value.strip()
     if canonical in CHOICE_VALIDATORS:
         normalized = value.lower().replace("-", "_").replace(" ", "_")
+        if canonical == "provider" and normalized == "dd":
+            normalized = "doordash"
         allowed = CHOICE_VALIDATORS[canonical]
         if normalized not in allowed:
             raise ValueError(

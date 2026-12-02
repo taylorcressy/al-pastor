@@ -1,15 +1,39 @@
+```text
+       __          ____             __
+  ___ / /         / __ \____ ______/ /_____  _____
+ / -_) /  ______ / /_/ / __ `/ ___/ __/ __ \/ ___/
+ \__/_/  /_____// ____/ /_/ (__  ) /_/ /_/ / /
+               /_/    \__,_/____/\__/\____/_/
+        [ 100% TROMPO  |  0% AI  |  EXTRA GUAC ]
+
+                   .---.        ~  ~  ~
+               .-~'     '~-.   ( HOT! )
+             .'  .  *   .  *'.  ~  ~
+            /  *  EL PASTOR   \   >>>  FOIL WRAPPED
+           |  [=== INBOUND ===]|  >>>  & READY TO ROLL
+            \  *  ~ TROMPO ~  /
+             '._____________.'
+```
+
 # El Pastor
 
-A silly, zero-AI CLI application for ordering your favorite **al pastor burrito** via **DoorDash** — with persistent preferences you can tweak on demand.
+**Because clicking through 14 DoorDash modals just to order the exact same al pastor burrito every Friday night is beneath you.**
 
-## Features
+`el-pastor` is a silly, deterministic, **zero-AI** CLI for remembering your exact burrito preferences and firing off your DoorDash order on demand. No LLMs hallucinating cilantro onto your burrito. No "smart" suggestions trying to upsell you a salad. Just pure, foil-wrapped pork-off-the-trompo energy from your terminal.
 
-- **Persistent preferences** stored in `~/.config/el-pastor/config.json` (overridable via `EL_PASTOR_CONFIG` or `--config`).
-- **On-demand updates** with friendly shorthands (`el-pastor set spice volcanic`, `el-pastor set guac true`, `el-pastor set store "Taqueria El Pastor"`).
-- **Interactive setup wizard** (`el-pastor setup`) to dial in your exact burrito build.
-- **Named presets** (`classic`, `volcanic`, `late-night`, `clean-bulk`, plus your own custom builds).
-- **DoorDash handoff** that builds a direct store or search URL, formats a copy-pasteable special-instructions note, prints a taqueria-style receipt, and optionally opens DoorDash in your browser (`--open`) so you review and pay directly.
+---
+
+## Why?
+
+- **Persistent burrito memory** stored in `~/.config/el-pastor/config.json` (overridable via `EL_PASTOR_CONFIG` or `--config`).
+- **On-demand tweaks** with lazy shorthands (`el-pastor set spice volcanic`, `el-pastor set pineapple true`, `el-pastor set drink horchata`).
+- **Built-in craving presets**: `classic`, `volcanic`, `late-night`, `clean-bulk` — plus save your own.
+- **DoorDash first (default provider: `doordash` / `dd`)**:
+  - **Browserless mode (`dd-cli`)** via DoorDash's official [`dd-cli`](https://github.com/doordash-oss/doordash-cli) (`el-pastor login`, `el-pastor order --via dd-cli`).
+  - **Browser handoff mode** with validated DoorDash URLs, copy-pasteable special instructions, and a taqueria order ticket (`el-pastor order --copy --open`).
 - **Zero AI integration & zero third-party runtime dependencies** (pure Python 3.11+ stdlib).
+
+---
 
 ## Quickstart
 
@@ -26,45 +50,59 @@ pip install -e .
 el-pastor --help
 ```
 
-### Example commands
+### 1. Log in (defaults to DoorDash / `dd`)
 
 ```bash
-# Store your DoorDash account metadata / token locally (0600 permissions)
-el-pastor auth login
-el-pastor auth status
+# Uses the active provider (DoorDash via dd-cli)
+el-pastor login
 
-# Inspect your saved burrito & DoorDash preferences
-el-pastor prefs
+# Or store local account metadata (0600 permissions)
+el-pastor login --local
 
-# Customize your burrito interactively
+# Manage providers
+el-pastor provider list
+el-pastor provider set dd
+```
+
+### 2. Dial in your dream burrito
+
+```bash
+# Interactive setup wizard
 el-pastor setup
 
-# Change any setting on demand
-el-pastor set store "Taqueria Guadalajara"
-el-pastor set url "https://www.doordash.com/store/taqueria-guadalajara-12345/"
+# Or tweak any setting on demand
+el-pastor set store "Taqueria El Pastor"
 el-pastor set spice volcanic
 el-pastor set pineapple true
+el-pastor set guac true
 el-pastor set drink horchata
 
-# Preview and prepare your DoorDash order
+# Inspect your saved build
+el-pastor prefs
+```
+
+### 3. Deploy the burrito
+
+```bash
+# Preview your taqueria ticket (dry run — zero money moved)
 el-pastor order --dry-run
 
-# Prepare your order, copy item instructions to clipboard, and open DoorDash
-el-pastor order --copy --open
-
-# Use a preset for tonight's craving
-el-pastor preset list
-el-pastor order --preset late-night --open
-
-# Browserless ordering via the official DoorDash CLI (`dd-cli`)
-el-pastor dd status
-el-pastor dd login
+# Browserless via DoorDash's official dd-cli
 el-pastor dd search
 el-pastor set store_id 12345
 el-pastor set item_id 98765
 el-pastor order --via dd-cli --dry-run
 el-pastor order --via dd-cli --submit
+
+# Or browser handoff with clipboard instructions
+el-pastor order --copy --open
+
+# Feeling reckless? Use a preset
+el-pastor preset list
+el-pastor order --preset late-night --dry-run
 ```
+
+---
 
 ## Development
 

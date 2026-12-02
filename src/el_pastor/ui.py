@@ -10,14 +10,34 @@ import sys
 from el_pastor.config import UserConfig
 from el_pastor.providers import OrderPlan
 
-BURRITO_ART = r"""
-       .-~~~~~~~~~~~~~~~~~~~~-.
-     .'  .  *   .   *   .  *   '.
-    /  *   EL PASTOR EXPRESS  *  \
-   |  .  [==== AL PASTOR ====]  . |
-    \  *   .  ~ TROMPO ~  .   *  /
-     '.________________________.'
+HELP_ART = r"""
+       __          ____             __
+  ___ / /         / __ \____ ______/ /_____  _____
+ / -_) /  ______ / /_/ / __ `/ ___/ __/ __ \/ ___/
+ \__/_/  /_____// ____/ /_/ (__  ) /_/ /_/ / /
+               /_/    \__,_/____/\__/\____/_/
+        [ 100% TROMPO  |  0% AI  |  EXTRA GUAC ]
 """
+
+LOGIN_SUCCESS_ART = r"""
+    .--------------------------------------.
+    |  *  TAQUERIA VIP PASS ACTIVATED!  *  |
+    |      [===]  (o_o)  \o/               |
+    |    You are cleared for Al Pastor.    |
+    '--------------------------------------'
+"""
+
+ORDER_SUCCESS_ART = r"""
+           .---.        ~  ~  ~
+       .-~'     '~-.   ( HOT! )
+     .'  .  *   .  *'.  ~  ~
+    /  *  EL PASTOR   \   >>>  FOIL WRAPPED
+   |  [=== INBOUND ===]|  >>>  & READY TO ROLL
+    \  *  ~ TROMPO ~  /
+     '._____________.'
+"""
+
+BURRITO_ART = ORDER_SUCCESS_ART
 
 
 def _use_color() -> bool:
