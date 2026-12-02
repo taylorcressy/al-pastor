@@ -17,6 +17,9 @@
 
 # El Pastor
 
+> [!NOTE]
+> **DoorDash CLI Closed Beta Disclosure:** Browserless ordering (`el-pastor login`, `el-pastor dd ...`, `el-pastor order --via dd-cli`) is built on DoorDash's official [`dd-cli`](https://github.com/doordash-oss/doordash-cli), which is currently in **closed beta / waitlist-only**. Those commands will not authenticate or submit orders unless your DoorDash account has been approved via the [DoorDash CLI waitlist](https://forms.gle/gvCQZvu9C1EKA6aM6). Browser handoff mode (`el-pastor order --copy --open`) works for anyone without beta access.
+
 **Because clicking through 14 DoorDash modals just to order the exact same al pastor burrito every Friday night is beneath you.**
 
 `el-pastor` is a silly, fast CLI for remembering your exact burrito preferences and firing off your DoorDash order on demand. Pure, foil-wrapped pork-off-the-trompo energy straight from your terminal.
