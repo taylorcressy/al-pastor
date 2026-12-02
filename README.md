@@ -55,6 +55,15 @@ el-pastor order --copy --open
 # Use a preset for tonight's craving
 el-pastor preset list
 el-pastor order --preset late-night --open
+
+# Browserless ordering via the official DoorDash CLI (`dd-cli`)
+el-pastor dd status
+el-pastor dd login
+el-pastor dd search
+el-pastor set store_id 12345
+el-pastor set item_id 98765
+el-pastor order --via dd-cli --dry-run
+el-pastor order --via dd-cli --submit
 ```
 
 ## Development

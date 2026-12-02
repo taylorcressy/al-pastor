@@ -6,6 +6,8 @@ import argparse
 import copy
 import getpass
 import json
+import shlex
+import subprocess
 import sys
 import webbrowser
 from dataclasses import asdict
@@ -31,6 +33,11 @@ from el_pastor.config import (
     resolve_config_path,
     save_config,
     set_preference,
+)
+from el_pastor.dd_cli import (
+    DoorDashCLIAdapter,
+    find_dd_cli,
+    install_instructions,
 )
 from el_pastor.providers import get_provider
 from el_pastor.ui import (
@@ -103,6 +110,17 @@ def _build_parser() -> argparse.ArgumentParser:
         "--url",
         default=None,
         help="Override DoorDash store URL for this order.",
+    )
+    p_order.add_argument(
+        "--via",
+        choices=("browser", "dd-cli"),
+        default="browser",
+        help="Ordering transport: 'browser' (URL handoff) or 'dd-cli' (official DoorDash CLI).",
+    )
+    p_order.add_argument(
+        "--submit",
+        action="store_true",
+        help="With --via dd-cli, add to cart via dd-cli after explicit interactive confirmation.",
     )
     p_order.add_argument(
         "--dry-run",
@@ -208,6 +226,37 @@ def _build_parser() -> argparse.ArgumentParser:
     auth_sub.add_parser("status", help="Show stored DoorDash credential status.")
     auth_sub.add_parser("logout", help="Remove stored DoorDash credentials.")
 
+    # dd (official DoorDash CLI integration)
+    p_dd = sub.add_parser(
+        "dd",
+        help="Interact with the official DoorDash CLI (dd-cli) without a browser.",
+    )
+    dd_sub = p_dd.add_subparsers(dest="dd_action", required=True)
+    dd_sub.add_parser("status", help="Check whether dd-cli is installed and ready.")
+    p_dd_login = dd_sub.add_parser(
+        "login",
+        help="Authenticate with DoorDash via `dd-cli login`.",
+    )
+    p_dd_login.add_argument(
+        "--headless",
+        action="store_true",
+        help="Use `dd-cli login --start` for remote/headless terminals.",
+    )
+    dd_sub.add_parser("addresses", help="List saved DoorDash delivery addresses via dd-cli.")
+    p_dd_search = dd_sub.add_parser(
+        "search",
+        help="Search DoorDash for your saved burrito/taqueria via dd-cli.",
+    )
+    p_dd_search.add_argument(
+        "query",
+        nargs="*",
+        help="Optional search query (defaults to your saved store + protein + burrito).",
+    )
+    dd_sub.add_parser(
+        "plan",
+        help="Print the exact dd-cli commands for your current saved burrito preferences.",
+    )
+
     # reset
     p_reset = sub.add_parser(
         "reset",
@@ -277,6 +326,31 @@ def _cmd_order(
                 ),
                 file=sys.stderr,
             )
+
+    if args.via == "dd-cli":
+        adapter = DoorDashCLIAdapter()
+        commands = adapter.build_order_commands(working)
+        if not args.as_json:
+            print(bold("\nDoorDash CLI (`dd-cli`) Execution Plan:"))
+            for cmd in commands:
+                print(f"  $ {cyan(shlex.join(cmd))}")
+        if args.submit:
+            if not adapter.is_available():
+                print(yellow("\n" + install_instructions()), file=sys.stderr)
+                return 2
+            reply = input(
+                "\nType 'ORDER' to execute the dd-cli cart command above: "
+            ).strip()
+            if reply != "ORDER":
+                print("Cancelled. No dd-cli command was executed.")
+                return 0
+            cart_cmd = adapter.build_cart_command(working)
+            result = adapter.run(cart_cmd[1:])
+            if result.stdout:
+                print(result.stdout.rstrip())
+            if result.stderr:
+                print(result.stderr.rstrip(), file=sys.stderr)
+            return result.returncode
 
     if args.open:
         opened = webbrowser.open(plan.checkout_url)
@@ -493,6 +567,63 @@ def _cmd_auth(args: argparse.Namespace, creds_path: Path) -> int:
     return 1
 
 
+def _cmd_dd(args: argparse.Namespace, config: UserConfig) -> int:
+    action = args.dd_action
+    adapter = DoorDashCLIAdapter()
+
+    if action == "plan":
+        commands = adapter.build_order_commands(config)
+        print(bold("DoorDash CLI (`dd-cli`) Command Plan:"))
+        for cmd in commands:
+            print(f"  $ {cyan(shlex.join(cmd))}")
+        return 0
+
+    if action == "status":
+        found = find_dd_cli()
+        if not found:
+            print(yellow(install_instructions()))
+            return 1
+        ver = adapter.version()
+        print(f"{green('Found dd-cli')}: {found}")
+        if ver.stdout.strip():
+            print(f"  Version: {ver.stdout.strip()}")
+        return 0
+
+    if not adapter.is_available():
+        print(yellow(install_instructions()), file=sys.stderr)
+        return 2
+
+    if action == "login":
+        cmd = [adapter.binary, "login"]
+        if args.headless:
+            cmd.append("--start")
+        proc = subprocess.run(cmd, check=False)
+        return proc.returncode
+
+    if action == "addresses":
+        res = adapter.list_addresses()
+        if res.stdout:
+            print(res.stdout.rstrip())
+        if res.stderr:
+            print(res.stderr.rstrip(), file=sys.stderr)
+        return res.returncode
+
+    if action == "search":
+        query = (
+            " ".join(args.query).strip()
+            if args.query
+            else f"{config.store_name} {config.burrito.protein} burrito".strip()
+        )
+        res = adapter.search_items(query)
+        if res.stdout:
+            print(res.stdout.rstrip())
+        if res.stderr:
+            print(res.stderr.rstrip(), file=sys.stderr)
+        return res.returncode
+
+    return 1
+
+
 def _cmd_reset(args: argparse.Namespace, path: Path) -> int:
     if not args.yes:
         reply = input("Reset all el-pastor preferences to defaults? [y/N]: ").strip().lower()
@@ -531,6 +662,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_preset(args, config, path)
         if args.command == "history":
             return _cmd_history(args, config)
+        if args.command == "dd":
+            return _cmd_dd(args, config)
         if args.command == "reset":
             return _cmd_reset(args, path)
     except (KeyError, ValueError) as exc:

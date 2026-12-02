@@ -138,6 +138,8 @@ class UserConfig:
     provider: str = "doordash"
     store_name: str = "Taqueria El Pastor"
     store_url: str = ""
+    dd_store_id: str = ""
+    dd_item_id: str = ""
     delivery_address: str = ""
     delivery_instructions: str = "Leave at door, extra napkins please."
     quantity: int = 1
@@ -153,6 +155,8 @@ class UserConfig:
 KEY_ALIASES: dict[str, str] = {
     "store": "store_name",
     "url": "store_url",
+    "store_id": "dd_store_id",
+    "item_id": "dd_item_id",
     "address": "delivery_address",
     "instructions": "delivery_instructions",
     "qty": "quantity",
@@ -256,6 +260,8 @@ def load_config(path: Path) -> UserConfig:
         provider=str(data.get("provider", default_cfg.provider)),
         store_name=str(data.get("store_name", default_cfg.store_name)),
         store_url=str(data.get("store_url", default_cfg.store_url)),
+        dd_store_id=str(data.get("dd_store_id", default_cfg.dd_store_id)),
+        dd_item_id=str(data.get("dd_item_id", default_cfg.dd_item_id)),
         delivery_address=str(
             data.get("delivery_address", default_cfg.delivery_address)
         ),

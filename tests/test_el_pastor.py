@@ -26,6 +26,7 @@ from el_pastor.config import (
     save_config,
     set_preference,
 )
+from el_pastor.dd_cli import CommandResult, DoorDashCLIAdapter
 from el_pastor.providers import DoorDashProvider
 
 
@@ -203,6 +204,61 @@ class TestAuthCredentials(unittest.TestCase):
             code, out, _ = self._run("--credentials", creds_path, "auth", "logout")
             self.assertEqual(code, 0)
             self.assertIn("Removed", out)
+
+
+class TestDoorDashCLIAdapter(unittest.TestCase):
+    def _run(self, *args: str) -> tuple[int, str, str]:
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main(list(args))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_build_order_commands_with_and_without_ids(self) -> None:
+        captured: list[list[str]] = []
+
+        def fake_runner(args: list[str]) -> CommandResult:
+            captured.append(list(args))
+            return CommandResult(args=list(args), returncode=0, stdout="{}", stderr="")
+
+        adapter = DoorDashCLIAdapter(binary="dd-cli", runner=fake_runner)
+        cfg = UserConfig(store_name="El Farolito")
+        cmds = adapter.build_order_commands(cfg)
+        self.assertEqual(len(cmds), 2)
+        self.assertEqual(cmds[0][:2], ["dd-cli", "find-item-across-retailers"])
+        self.assertEqual(cmds[1][:3], ["dd-cli", "cart", "add-items"])
+
+        cfg.dd_store_id = "12345"
+        cfg.dd_item_id = "98765"
+        cmds_with_ids = adapter.build_order_commands(cfg)
+        self.assertEqual(len(cmds_with_ids), 1)
+        self.assertIn("--store-id", cmds_with_ids[0])
+        self.assertIn("12345", cmds_with_ids[0])
+        self.assertIn("--item-id", cmds_with_ids[0])
+        self.assertIn("98765", cmds_with_ids[0])
+
+        res = adapter.list_addresses()
+        self.assertEqual(res.returncode, 0)
+        self.assertEqual(captured[-1], ["dd-cli", "address", "list", "--json-output"])
+
+    def test_dd_plan_and_order_via_dd_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = str(Path(tmp) / "config.json")
+            self._run("--config", cfg_path, "set", "store_id", "555")
+            self._run("--config", cfg_path, "set", "item_id", "777")
+
+            code, out, _ = self._run("--config", cfg_path, "dd", "plan")
+            self.assertEqual(code, 0)
+            self.assertIn("dd-cli cart add-items", out)
+            self.assertIn("--store-id 555", out)
+            self.assertIn("--item-id 777", out)
+
+            code, out, _ = self._run(
+                "--config", cfg_path, "order", "--via", "dd-cli", "--dry-run"
+            )
+            self.assertEqual(code, 0)
+            self.assertIn("DoorDash CLI (`dd-cli`) Execution Plan:", out)
+            self.assertIn("--item-id 777", out)
 
 
 if __name__ == "__main__":

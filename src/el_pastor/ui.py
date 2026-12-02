@@ -102,6 +102,8 @@ def format_preferences(config: UserConfig, config_path: str) -> str:
         f"  provider              : {config.provider}",
         f"  store_name (store)    : {config.store_name}",
         f"  store_url (url)       : {config.store_url or dim('(search by store_name)')}",
+        f"  dd_store_id (store_id): {config.dd_store_id or dim('(not set)')}",
+        f"  dd_item_id (item_id)  : {config.dd_item_id or dim('(not set)')}",
         f"  quantity (qty)        : {config.quantity}",
         f"  side_drink (drink)    : {config.side_drink}",
         f"  delivery_address      : {config.delivery_address or dim('(not set)')}",
