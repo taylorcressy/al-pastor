@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "el-pastor"
 version = "0.1.0"
-description = "A silly, zero-AI CLI for ordering your favorite El Pastor burrito via DoorDash."
+description = "A silly CLI for ordering your favorite El Pastor burrito via DoorDash."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.11"

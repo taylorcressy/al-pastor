@@ -293,7 +293,7 @@ class TestDoorDashCLIAdapter(unittest.TestCase):
 
             code, out, _ = self._run()
             self.assertEqual(code, 0)
-            self.assertIn("100% TROMPO  |  0% AI  |  EXTRA GUAC", out)
+            self.assertIn("100% TROMPO  |  HOT SALSA  |  EXTRA GUAC", out)
 
 
 if __name__ == "__main__":

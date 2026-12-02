@@ -61,7 +61,7 @@ def _build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=(
             HELP_ART.strip("\n")
-            + "\n\nA silly, zero-AI CLI for ordering your favorite El Pastor burrito."
+            + "\n\nA silly CLI for ordering your favorite El Pastor burrito."
         ),
     )
     parser.add_argument(

@@ -26,6 +26,6 @@ python3 -m unittest discover -s tests -v
 ## Pull requests
 
 1. Fork the repository and create a focused branch.
-2. Keep changes small, deterministic, and free of AI integrations.
+2. Keep changes small, clean, and deterministic.
 3. Add or update unit tests for new behavior.
 4. Run the local test suite before opening a pull request.

@@ -16,7 +16,7 @@ HELP_ART = r"""
  / -_) /  ______ / /_/ / __ `/ ___/ __/ __ \/ ___/
  \__/_/  /_____// ____/ /_/ (__  ) /_/ /_/ / /
                /_/    \__,_/____/\__/\____/_/
-        [ 100% TROMPO  |  0% AI  |  EXTRA GUAC ]
+        [ 100% TROMPO  |  HOT SALSA  |  EXTRA GUAC ]
 """
 
 LOGIN_SUCCESS_ART = r"""

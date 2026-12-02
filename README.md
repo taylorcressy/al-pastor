@@ -4,7 +4,7 @@
  / -_) /  ______ / /_/ / __ `/ ___/ __/ __ \/ ___/
  \__/_/  /_____// ____/ /_/ (__  ) /_/ /_/ / /
                /_/    \__,_/____/\__/\____/_/
-        [ 100% TROMPO  |  0% AI  |  EXTRA GUAC ]
+        [ 100% TROMPO  |  HOT SALSA  |  EXTRA GUAC ]
 
                    .---.        ~  ~  ~
                .-~'     '~-.   ( HOT! )
@@ -19,7 +19,7 @@
 
 **Because clicking through 14 DoorDash modals just to order the exact same al pastor burrito every Friday night is beneath you.**
 
-`el-pastor` is a silly, deterministic, **zero-AI** CLI for remembering your exact burrito preferences and firing off your DoorDash order on demand. No LLMs hallucinating cilantro onto your burrito. No "smart" suggestions trying to upsell you a salad. Just pure, foil-wrapped pork-off-the-trompo energy from your terminal.
+`el-pastor` is a silly, fast CLI for remembering your exact burrito preferences and firing off your DoorDash order on demand. Pure, foil-wrapped pork-off-the-trompo energy straight from your terminal.
 
 ---
 
@@ -31,7 +31,7 @@
 - **DoorDash first (default provider: `doordash` / `dd`)**:
   - **Browserless mode (`dd-cli`)** via DoorDash's official [`dd-cli`](https://github.com/doordash-oss/doordash-cli) (`el-pastor login`, `el-pastor order --via dd-cli`).
   - **Browser handoff mode** with validated DoorDash URLs, copy-pasteable special instructions, and a taqueria order ticket (`el-pastor order --copy --open`).
-- **Zero AI integration & zero third-party runtime dependencies** (pure Python 3.11+ stdlib).
+- **Zero third-party runtime dependencies** (pure Python 3.11+ stdlib).
 
 ---
 
