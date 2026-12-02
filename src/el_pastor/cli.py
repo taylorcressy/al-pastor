@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import getpass
 import json
 import sys
 import webbrowser
@@ -13,6 +14,15 @@ from pathlib import Path
 from typing import Sequence
 
 from el_pastor import __version__
+from el_pastor.auth import (
+    VALID_AUTH_MODES,
+    DoorDashCredentials,
+    clear_credentials,
+    load_credentials,
+    mask_secret,
+    resolve_credentials_path,
+    save_credentials,
+)
 from el_pastor.config import (
     CHOICE_VALIDATORS,
     UserConfig,
@@ -48,6 +58,12 @@ def _build_parser() -> argparse.ArgumentParser:
         dest="config_path",
         default=None,
         help="Path to config JSON file (default: ~/.config/el-pastor/config.json).",
+    )
+    parser.add_argument(
+        "--credentials",
+        dest="credentials_path",
+        default=None,
+        help="Path to credentials JSON file (default: ~/.config/el-pastor/credentials.json).",
     )
 
     sub = parser.add_subparsers(dest="command")
@@ -162,6 +178,36 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Maximum number of recent orders to show (default: 10).",
     )
 
+    # auth
+    p_auth = sub.add_parser(
+        "auth",
+        help="Manage stored DoorDash credentials (0600 local storage).",
+    )
+    auth_sub = p_auth.add_subparsers(dest="auth_action", required=True)
+    p_auth_login = auth_sub.add_parser(
+        "login",
+        help="Store DoorDash account email and optional session/API token.",
+    )
+    p_auth_login.add_argument("--email", default=None, help="DoorDash account email.")
+    p_auth_login.add_argument(
+        "--mode",
+        choices=VALID_AUTH_MODES,
+        default=None,
+        help="Auth mode (default: browser_session).",
+    )
+    p_auth_login.add_argument(
+        "--browser-profile",
+        default=None,
+        help="Optional browser profile name for DoorDash checkout.",
+    )
+    p_auth_login.add_argument(
+        "--token",
+        default=None,
+        help="Optional API/session token (if omitted in api_token mode, prompts securely).",
+    )
+    auth_sub.add_parser("status", help="Show stored DoorDash credential status.")
+    auth_sub.add_parser("logout", help="Remove stored DoorDash credentials.")
+
     # reset
     p_reset = sub.add_parser(
         "reset",
@@ -176,7 +222,12 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _cmd_order(args: argparse.Namespace, config: UserConfig, path: Path) -> int:
+def _cmd_order(
+    args: argparse.Namespace,
+    config: UserConfig,
+    path: Path,
+    creds_path: Path,
+) -> int:
     working = copy.deepcopy(config)
     if args.preset:
         apply_preset(working, args.preset)
@@ -189,8 +240,13 @@ def _cmd_order(args: argparse.Namespace, config: UserConfig, path: Path) -> int:
     if args.url is not None:
         working.store_url = args.url
 
+    creds = load_credentials(creds_path)
     provider = get_provider(working.provider)
-    plan = provider.prepare_order(working)
+    plan = provider.prepare_order(
+        working,
+        account_email=creds.email,
+        auth_mode=creds.auth_mode,
+    )
 
     if not args.dry_run:
         config.order_history.append(
@@ -371,6 +427,72 @@ def _cmd_history(args: argparse.Namespace, config: UserConfig) -> int:
     return 0
 
 
+def _cmd_auth(args: argparse.Namespace, creds_path: Path) -> int:
+    action = args.auth_action
+    if action == "status":
+        creds = load_credentials(creds_path)
+        print(bold("DoorDash Credentials Status"))
+        print(dim(f"File: {creds_path}"))
+        if not creds.is_configured:
+            print(yellow("  Not configured. Run `el-pastor auth login` to save your DoorDash account."))
+            return 0
+        print(f"  Account         : {bold(creds.email or '(none)')}")
+        print(f"  Auth mode       : {creds.auth_mode}")
+        print(f"  Token           : {mask_secret(creds.session_token)}")
+        if creds.browser_profile:
+            print(f"  Browser profile : {creds.browser_profile}")
+        if creds.updated_at:
+            print(f"  Updated         : {creds.updated_at}")
+        return 0
+
+    if action == "logout":
+        removed = clear_credentials(creds_path)
+        if removed:
+            print(f"{green('Removed stored DoorDash credentials from')} {creds_path}")
+        else:
+            print(dim("No stored DoorDash credentials found."))
+        return 0
+
+    if action == "login":
+        existing = load_credentials(creds_path)
+        email = args.email
+        if email is None:
+            reply = input(f"  DoorDash account email [{existing.email}]: ").strip()
+            email = reply or existing.email
+        mode = args.mode
+        if mode is None:
+            reply = input(
+                f"  Auth mode ({'/'.join(VALID_AUTH_MODES)}) [{existing.auth_mode}]: "
+            ).strip()
+            mode = reply or existing.auth_mode
+        if mode not in VALID_AUTH_MODES:
+            raise ValueError(
+                f"Invalid auth mode {mode!r}. Choose one of: {', '.join(VALID_AUTH_MODES)}"
+            )
+        browser_profile = args.browser_profile
+        if browser_profile is None and mode == "browser_session":
+            reply = input(
+                f"  Browser profile hint (optional) [{existing.browser_profile}]: "
+            ).strip()
+            browser_profile = reply or existing.browser_profile
+        token = args.token
+        if token is None and mode == "api_token":
+            entered = getpass.getpass("  DoorDash token (input hidden): ").strip()
+            token = entered or existing.session_token
+
+        creds = DoorDashCredentials(
+            email=email or "",
+            auth_mode=mode,
+            session_token=token or "",
+            browser_profile=browser_profile or "",
+        )
+        save_credentials(creds, creds_path)
+        print(f"{green('Saved DoorDash credentials (0600) to')} {creds_path}")
+        return 0
+
+    return 1
+
+
 def _cmd_reset(args: argparse.Namespace, path: Path) -> int:
     if not args.yes:
         reply = input("Reset all el-pastor preferences to defaults? [y/N]: ").strip().lower()
@@ -391,11 +513,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     path = resolve_config_path(args.config_path)
+    creds_path = resolve_credentials_path(args.credentials_path)
 
     try:
+        if args.command == "auth":
+            return _cmd_auth(args, creds_path)
         config = load_config(path)
         if args.command == "order":
-            return _cmd_order(args, config, path)
+            return _cmd_order(args, config, path, creds_path)
         if args.command in ("prefs", "show", "status"):
             return _cmd_prefs(args, config, path)
         if args.command == "set":

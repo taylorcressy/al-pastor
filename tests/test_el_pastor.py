@@ -4,11 +4,20 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import stat
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
+from el_pastor.auth import (
+    DoorDashCredentials,
+    clear_credentials,
+    load_credentials,
+    mask_secret,
+    save_credentials,
+)
 from el_pastor.cli import main
 from el_pastor.config import (
     UserConfig,
@@ -121,6 +130,79 @@ class TestCLI(unittest.TestCase):
             code, out, _ = self._run("--config", cfg_path, "reset", "--yes")
             self.assertEqual(code, 0)
             self.assertIn("Reset preferences", out)
+
+
+class TestAuthCredentials(unittest.TestCase):
+    def _run(self, *args: str) -> tuple[int, str, str]:
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main(list(args))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_save_load_permissions_and_masking(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            creds_path = Path(tmp) / "credentials.json"
+            creds = DoorDashCredentials(
+                email="burrito@example.com",
+                auth_mode="api_token",
+                session_token="dd_secret_token_12345",
+            )
+            save_credentials(creds, creds_path)
+            mode = stat.S_IMODE(os.stat(creds_path).st_mode)
+            self.assertEqual(mode, 0o600)
+
+            loaded = load_credentials(creds_path)
+            self.assertEqual(loaded.email, "burrito@example.com")
+            self.assertEqual(loaded.session_token, "dd_secret_token_12345")
+            self.assertEqual(mask_secret(loaded.session_token), "dd_...345")
+
+            self.assertTrue(clear_credentials(creds_path))
+            self.assertFalse(creds_path.exists())
+
+    def test_auth_cli_and_order_integration(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = str(Path(tmp) / "config.json")
+            creds_path = str(Path(tmp) / "credentials.json")
+
+            code, out, _ = self._run(
+                "--credentials",
+                creds_path,
+                "auth",
+                "login",
+                "--email",
+                "taylor@example.com",
+                "--mode",
+                "api_token",
+                "--token",
+                "supersecret999",
+            )
+            self.assertEqual(code, 0)
+            self.assertIn("0600", out)
+
+            code, out, _ = self._run("--credentials", creds_path, "auth", "status")
+            self.assertEqual(code, 0)
+            self.assertIn("taylor@example.com", out)
+            self.assertIn("sup...999", out)
+            self.assertNotIn("supersecret999", out)
+
+            code, out, _ = self._run(
+                "--config",
+                cfg_path,
+                "--credentials",
+                creds_path,
+                "order",
+                "--dry-run",
+                "--json",
+            )
+            self.assertEqual(code, 0)
+            payload = json.loads(out)
+            self.assertEqual(payload["account_email"], "taylor@example.com")
+            self.assertEqual(payload["auth_mode"], "api_token")
+
+            code, out, _ = self._run("--credentials", creds_path, "auth", "logout")
+            self.assertEqual(code, 0)
+            self.assertIn("Removed", out)
 
 
 if __name__ == "__main__":

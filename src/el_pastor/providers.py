@@ -22,6 +22,8 @@ class OrderPlan:
     delivery_address: str
     delivery_instructions: str
     vibe: str
+    account_email: str = ""
+    auth_mode: str = "browser_session"
 
 
 def build_item_title(burrito: BurritoPreferences) -> str:
@@ -123,7 +125,12 @@ class DoorDashProvider:
         encoded = quote(query, safe="")
         return f"https://www.doordash.com/search/store/{encoded}/"
 
-    def prepare_order(self, config: UserConfig) -> OrderPlan:
+    def prepare_order(
+        self,
+        config: UserConfig,
+        account_email: str = "",
+        auth_mode: str = "browser_session",
+    ) -> OrderPlan:
         return OrderPlan(
             provider=self.name,
             store_name=config.store_name,
@@ -135,6 +142,8 @@ class DoorDashProvider:
             delivery_address=config.delivery_address,
             delivery_instructions=config.delivery_instructions,
             vibe=compute_vibe(config.burrito),
+            account_email=account_email,
+            auth_mode=auth_mode,
         )
 
 

@@ -29,6 +29,10 @@ el-pastor --help
 ### Example commands
 
 ```bash
+# Store your DoorDash account metadata / token locally (0600 permissions)
+el-pastor auth login
+el-pastor auth status
+
 # Inspect your saved burrito & DoorDash preferences
 el-pastor prefs
 

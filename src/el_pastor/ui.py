@@ -54,12 +54,18 @@ def dim(text: str) -> str:
 
 def format_receipt(plan: OrderPlan, dry_run: bool = False) -> str:
     """Render a taqueria-style order ticket for the terminal."""
+    account_line = (
+        f"{plan.account_email} ({plan.auth_mode})"
+        if plan.account_email
+        else dim("(not configured — run `el-pastor auth login`)")
+    )
     lines = [
         yellow(BURRITO_ART.strip("\n")),
         bold("=" * 56),
         bold("  TAQUERIA ORDER TICKET" + (" [DRY RUN]" if dry_run else "")),
         bold("=" * 56),
         f"  Provider : {cyan(plan.provider.upper())}",
+        f"  Account  : {account_line}",
         f"  Store    : {bold(plan.store_name)}",
         f"  Item     : {plan.quantity}x {bold(plan.item_title)}",
         f"  Drink    : {plan.side_drink.replace('_', ' ').title()}",
