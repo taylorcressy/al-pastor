@@ -1,20 +1,20 @@
 # Contributing
 
-Thank you for contributing to `el-pastor`!
+Thank you for contributing to `al-pastor`!
 
 ## Local setup
 
-`el-pastor` uses Python 3.11+ with zero third-party runtime dependencies.
+`al-pastor` uses Python 3.11+ with zero third-party runtime dependencies.
 
 ```bash
-python3 -m el_pastor --help
+python3 -m al_pastor --help
 ```
 
 Or install in editable mode:
 
 ```bash
 pip install -e .
-el-pastor --help
+al-pastor --help
 ```
 
 ## Running tests

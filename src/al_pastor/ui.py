@@ -7,15 +7,15 @@ import shutil
 import subprocess
 import sys
 
-from el_pastor.config import UserConfig
-from el_pastor.providers import OrderPlan
+from al_pastor.config import UserConfig
+from al_pastor.providers import OrderPlan
 
 HELP_ART = r"""
-       __          ____             __
-  ___ / /         / __ \____ ______/ /_____  _____
- / -_) /  ______ / /_/ / __ `/ ___/ __/ __ \/ ___/
- \__/_/  /_____// ____/ /_/ (__  ) /_/ /_/ / /
-               /_/    \__,_/____/\__/\____/_/
+         __          ____             __
+  ____ _/ /         / __ \____ ______/ /_____  _____
+ / __ `/ /  ______ / /_/ / __ `/ ___/ __/ __ \/ ___/
+/ /_/ / /  /_____// ____/ /_/ (__  ) /_/ /_/ / /
+\__,_/_/         /_/    \__,_/____/\__/\____/_/
         [ 100% TROMPO  |  HOT SALSA  |  EXTRA GUAC ]
 """
 
@@ -31,7 +31,7 @@ ORDER_SUCCESS_ART = r"""
            .---.        ~  ~  ~
        .-~'     '~-.   ( HOT! )
      .'  .  *   .  *'.  ~  ~
-    /  *  EL PASTOR   \   >>>  FOIL WRAPPED
+    /  *  AL PASTOR   \   >>>  FOIL WRAPPED
    |  [=== INBOUND ===]|  >>>  & READY TO ROLL
     \  *  ~ TROMPO ~  /
      '._____________.'
@@ -60,6 +60,15 @@ def green(text: str) -> str:
     return style(text, "32")
 
 
+def hyperlink(url: str, label: str | None = None) -> str:
+    """Render a clickable OSC 8 terminal hyperlink (underlined cyan on TTYs)."""
+    text = label or url
+    if not _use_color():
+        return text
+    styled = f"\033[4;36m{text}\033[0m"
+    return f"\033]8;;{url}\033\\{styled}\033]8;;\033\\"
+
+
 def yellow(text: str) -> str:
     return style(text, "33")
 
@@ -77,7 +86,7 @@ def format_receipt(plan: OrderPlan, dry_run: bool = False) -> str:
     account_line = (
         f"{plan.account_email} ({plan.auth_mode})"
         if plan.account_email
-        else dim("(not configured — run `el-pastor auth login`)")
+        else dim("(not configured — run `al-pastor auth login`)")
     )
     lines = [
         yellow(BURRITO_ART.strip("\n")),
@@ -115,7 +124,7 @@ def format_preferences(config: UserConfig, config_path: str) -> str:
     b = config.burrito
     yes_no = lambda flag: green("yes") if flag else dim("no")
     lines = [
-        bold("El Pastor — Saved Preferences"),
+        bold("Al Pastor — Saved Preferences"),
         dim(f"Config: {config_path}"),
         "",
         bold("[Ordering]"),

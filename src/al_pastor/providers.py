@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from urllib.parse import quote, urlparse
 
-from el_pastor.config import BurritoPreferences, UserConfig
+from al_pastor.config import BurritoPreferences, UserConfig
 
 
 @dataclass(frozen=True)

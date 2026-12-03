@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-DEFAULT_CONFIG_ENV = "EL_PASTOR_CONFIG"
+DEFAULT_CONFIG_ENV = "AL_PASTOR_CONFIG"
 
 VALID_SIZES = ("regular", "super", "monster")
 VALID_TORTILLAS = ("flour", "whole_wheat", "spinach", "corn", "bowl")
@@ -110,7 +110,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
 
 @dataclass
 class BurritoPreferences:
-    """Everything that makes an El Pastor burrito yours."""
+    """Everything that makes an Al Pastor burrito yours."""
 
     protein: str = "al pastor"
     size: str = "super"
@@ -133,10 +133,10 @@ class BurritoPreferences:
 
 @dataclass
 class UserConfig:
-    """Top-level persistent configuration for el-pastor."""
+    """Top-level persistent configuration for al-pastor."""
 
     provider: str = "doordash"
-    store_name: str = "Taqueria El Pastor"
+    store_name: str = "Taqueria Al Pastor"
     store_url: str = ""
     dd_store_id: str = ""
     dd_item_id: str = ""
@@ -151,7 +151,7 @@ class UserConfig:
     order_history: list[dict[str, Any]] = field(default_factory=list)
 
 
-# Friendly shorthand aliases for `el-pastor set <key> <value>`
+# Friendly shorthand aliases for `al-pastor set <key> <value>`
 KEY_ALIASES: dict[str, str] = {
     "store": "store_name",
     "url": "store_url",
@@ -206,7 +206,7 @@ def resolve_config_path(explicit_path: str | None = None) -> Path:
         return Path(env_path).expanduser()
     xdg_home = os.environ.get("XDG_CONFIG_HOME")
     base = Path(xdg_home).expanduser() if xdg_home else Path.home() / ".config"
-    return base / "el-pastor" / "config.json"
+    return base / "al-pastor" / "config.json"
 
 
 def _parse_bool(raw: str) -> bool:

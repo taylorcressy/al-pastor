@@ -20,6 +20,6 @@ For incidents, record symptoms, the root cause or current hypothesis, containmen
 
 ## Open decisions
 
-- Authoritative tracker: GitHub Issues on `taylorcressy/el-pastor` (default).
+- Authoritative tracker: GitHub Issues on `taylorcressy/al-pastor` (default).
 - CI and release gates: Local verification is required; GitHub Actions CI is not yet enabled.
 - Additional ordering providers beyond DoorDash (e.g., Uber Eats, Grubhub, direct taqueria pickup).

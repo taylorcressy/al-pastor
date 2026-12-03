@@ -1,6 +1,6 @@
 # Repository instructions
 
-These rules apply throughout the `el-pastor` workspace. See the [development workflow](docs/development/workflow.md) for delivery and handoff procedures.
+These rules apply throughout the `al-pastor` workspace. See the [development workflow](docs/development/workflow.md) for delivery and handoff procedures.
 
 ## Monetary actions
 
@@ -16,8 +16,8 @@ Workflow setup authorizes edits to project guidance. Obtain applicable authoriza
 
 ## Project constraints
 
-- **CLI-first, zero AI integration:** `el-pastor` is a local CLI application with no AI/LLM integration. Keep all logic deterministic, fast, and inspectable.
-- **Persistent user preferences:** Store user preferences in a portable, human-editable config file (`~/.config/el-pastor/config.json`, overridable via `EL_PASTOR_CONFIG` or `--config`). Every preference must be readable and updatable on demand via CLI commands.
+- **CLI-first, zero AI integration:** `al-pastor` is a local CLI application with no AI/LLM integration. Keep all logic deterministic, fast, and inspectable.
+- **Persistent user preferences:** Store user preferences in a portable, human-editable config file (`~/.config/al-pastor/config.json`, overridable via `AL_PASTOR_CONFIG` or `--config`). Every preference must be readable and updatable on demand via CLI commands.
 - **Ordering providers:** Start with DoorDash. Never bypass authentication, anti-bot checks, or checkout confirmation. Prepare the order, apply preferences, and hand off to the user's browser for final review and payment.
 - **Verification:** Run `python3 -m unittest discover -s tests -v` locally before committing or handing off changes.
 

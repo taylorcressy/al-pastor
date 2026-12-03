@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "el-pastor"
+name = "al-pastor"
 version = "0.1.0"
-description = "A silly CLI for ordering your favorite El Pastor burrito via DoorDash."
+description = "A silly CLI for ordering your favorite Al Pastor burrito via DoorDash."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.11"
@@ -15,7 +15,7 @@ authors = [
 dependencies = []
 
 [project.scripts]
-el-pastor = "el_pastor.cli:main"
+al-pastor = "al_pastor.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

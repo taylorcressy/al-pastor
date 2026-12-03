@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_CREDENTIALS_ENV = "EL_PASTOR_CREDENTIALS"
+DEFAULT_CREDENTIALS_ENV = "AL_PASTOR_CREDENTIALS"
 VALID_AUTH_MODES = ("browser_session", "api_token")
 
 
@@ -36,7 +36,7 @@ def resolve_credentials_path(explicit_path: str | None = None) -> Path:
         return Path(env_path).expanduser()
     xdg_home = os.environ.get("XDG_CONFIG_HOME")
     base = Path(xdg_home).expanduser() if xdg_home else Path.home() / ".config"
-    return base / "el-pastor" / "credentials.json"
+    return base / "al-pastor" / "credentials.json"
 
 
 def mask_secret(secret: str) -> str:
